@@ -29,7 +29,6 @@ html, body {
 
 .hidden { display: none !important; }
 
-/* --- DASHBOARD --- */
 .dashboard {
   display: flex;
   flex-direction: column;
@@ -129,7 +128,6 @@ html, body {
 
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
-/* --- VIEWS (settings, stats) --- */
 .view {
   display: flex;
   flex-direction: column;
@@ -203,7 +201,6 @@ input[type="number"]:focus {
 
 .actions .btn { flex: 1; }
 
-/* --- CUSTOM SELECT --- */
 .custom-select { position: relative; width: 110px; --wails-draggable: no-drag; }
 
 .select-trigger {
@@ -246,7 +243,6 @@ input[type="number"]:focus {
 .select-option:hover { background: var(--surface-2); color: var(--text); }
 .select-option.selected { color: var(--accent); }
 
-/* --- RADIO / CHECKBOX --- */
 .radio-group { display: flex; flex-direction: column; gap: 6px; }
 
 .radio, .checkbox-container {
@@ -297,7 +293,6 @@ input[type="number"]:focus {
   transform: translate(-50%, -50%);
 }
 
-/* --- STATS --- */
 .stats-top {
   display: flex;
   align-items: center;
@@ -329,37 +324,15 @@ input[type="number"]:focus {
   color: var(--text);
 }
 
-.streak-box {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+.streak-box { display: flex; flex-direction: column; gap: 2px; }
 
-.streak-num {
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--accent);
-  line-height: 1;
-}
+.streak-num { font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1; }
 
-.streak-label {
-  font-size: 11px;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
+.streak-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
 
-.streak-best {
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 4px;
-}
+.streak-best { font-size: 11px; color: var(--muted); margin-top: 4px; }
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 
 .stat-card {
   background: var(--bg);
@@ -377,12 +350,7 @@ input[type="number"]:focus {
   margin-bottom: 4px;
 }
 
-.stat-value {
-  font-size: 18px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
+.stat-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat-value.green { color: var(--success); }
 .stat-value.red { color: var(--danger); }
 .stat-value.yellow { color: var(--warning); }
@@ -405,35 +373,14 @@ input[type="number"]:focus {
   padding: 3px 0;
 }
 
-.stat-line span:last-child {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
+.stat-line span:last-child { color: var(--text); font-variant-numeric: tabular-nums; }
 
-.heatmap {
-  display: grid;
-  grid-template-columns: repeat(24, 1fr);
-  gap: 2px;
-  margin-top: 4px;
-}
+.heatmap { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; margin-top: 4px; }
 
-.heatmap-cell {
-  height: 18px;
-  border-radius: 2px;
-  background: var(--surface-2);
-  transition: background 0.2s;
-}
+.heatmap-cell { height: 18px; border-radius: 2px; background: var(--surface-2); transition: background 0.2s; }
 
-.heatmap-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 9px;
-  color: var(--muted);
-  margin-top: 2px;
-  padding: 0 1px;
-}
+.heatmap-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 2px; padding: 0 1px; }
 
-/* --- WELCOME --- */
 .welcome-overlay {
   position: absolute;
   inset: 0;
@@ -475,7 +422,6 @@ input[type="number"]:focus {
 
 .lang-btn:hover { background: #2f2f2f; }
 
-/* --- BREAK OVERLAY --- */
 #overlay, #overlay-canvas, .overlay-ui, #distance-mode {
   background: transparent !important;
   border: none !important;
@@ -498,6 +444,16 @@ input[type="number"]:focus {
   text-align: center;
   z-index: 10;
   pointer-events: none;
+}
+
+.break-kind {
+  font-size: 11px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+  font-weight: 500;
+  min-height: 14px;
+  margin-bottom: 4px;
 }
 
 .overlay-timer {
@@ -553,7 +509,4 @@ input[type="number"]:focus {
   z-index: 30;
 }
 
-.view-body .actions {
-  margin-top: auto;
-  padding-top: 12px;
-}
+.view-body .actions { margin-top: auto; padding-top: 12px; }

@@ -28,6 +28,8 @@ const i18n = {
     "overlay.phase2_title": "Look into the distance",
     "overlay.phase2_desc": "Find the furthest object in the room or outside the window. Relax your eyes.",
     "overlay.skip": "Press Esc twice to skip",
+    "overlay.long_break": "LONG BREAK",
+    "overlay.short_break": "SHORT BREAK",
     "stats.title": "Today",
     "stats.streak": "day streak",
     "stats.best": "Best",
@@ -69,6 +71,8 @@ const i18n = {
     "overlay.phase2_title": "Смотрите вдаль",
     "overlay.phase2_desc": "Найдите самый дальний объект в комнате или за окном. Расслабьте глаза.",
     "overlay.skip": "Нажмите Esc дважды, чтобы пропустить",
+    "overlay.long_break": "ДЛИННЫЙ ПЕРЕРЫВ",
+    "overlay.short_break": "КОРОТКИЙ ПЕРЕРЫВ",
     "stats.title": "Сегодня",
     "stats.streak": "дней подряд",
     "stats.best": "Рекорд",
@@ -97,6 +101,7 @@ let lastEscTime = 0;
 let uiUpdateInterval = null;
 let animationFrameId = null;
 let animationResizeHandler = null;
+let isLongBreak = false;
 
 const UI_UPDATE_INTERVAL = 200;
 const ESC_DOUBLE_PRESS_DELAY = 500;
@@ -223,6 +228,16 @@ function playBeep() {
   } catch (_) {}
 }
 
+function updateBreakKindLabel() {
+  const text = isLongBreak
+    ? (i18n[currentLang]['overlay.long_break'] || 'LONG BREAK')
+    : (i18n[currentLang]['overlay.short_break'] || 'SHORT BREAK');
+  const el1 = document.getElementById('break-kind');
+  const el2 = document.getElementById('break-kind-2');
+  if (el1) el1.textContent = text;
+  if (el2) el2.textContent = text;
+}
+
 async function updateUI() {
   if (isSettingsOpen || isStatsOpen || isUpdatingUI) return;
   if (!document.getElementById('welcome-screen').classList.contains('hidden')) return;
@@ -246,6 +261,8 @@ async function updateUI() {
 
     if (currentState === 'break' && !isOverlayActive) {
       isOverlayActive = true;
+      isLongBreak = await window.go.main.App.IsLongBreak();
+      updateBreakKindLabel();
       document.body.style.background = '#0a0a0a';
       dashboard.classList.add('hidden');
       document.getElementById('overlay').classList.remove('hidden');
@@ -398,27 +415,22 @@ async function refreshStats() {
   try {
     const s = await window.go.main.App.GetTodayStats();
 
-    // Compliance circle
     const circle = document.getElementById('circle-progress');
     circle.style.setProperty('--pct', `${s.compliance}%`);
     document.getElementById('circle-inner').textContent = `${s.compliance}%`;
 
-    // Streak
     document.getElementById('stat-streak').textContent = s.streak;
     document.getElementById('stat-best-streak').textContent = s.longestStreak;
 
-    // Counts
     document.getElementById('stat-taken').textContent = s.breaksTaken;
     document.getElementById('stat-skipped').textContent = s.breaksSkipped;
     document.getElementById('stat-snoozed').textContent = s.breaksSnoozed;
 
-    // Time balance
     document.getElementById('stat-work').textContent = fmtTime(s.workSeconds);
     document.getElementById('stat-break').textContent = fmtTime(s.breakSeconds);
     document.getElementById('stat-longest').textContent = fmtDuration(s.longestSession);
     document.getElementById('stat-snooze-avg').textContent = fmtTime(s.avgSnooze);
 
-    // Heatmap
     const heatmap = document.getElementById('heatmap');
     heatmap.innerHTML = '';
     const counts = Object.values(s.skippedByHour || {});
@@ -451,7 +463,7 @@ async function saveSettings() {
   const breakTime = Number(document.getElementById('set-break').value);
   const afkThreshold = Number(document.getElementById('set-afk').value);
   const modeEl = document.querySelector('input[name="break-mode"]:checked');
-  const breakMode = modeEl ? modeEl.value : 'fullscreen';
+  const breakMode = modeEl ? modeEl.value : 'compact';
 
   const valid = Number.isInteger(workTime) && workTime >= 1 &&
                 Number.isInteger(breakTime) && breakTime >= 1 &&

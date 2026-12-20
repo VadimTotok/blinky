@@ -87,12 +87,12 @@
     </div>
     <div class="radio-group">
       <label class="radio">
-        <input type="radio" name="break-mode" value="fullscreen">
-        <span data-i18n="settings.break_mode.fullscreen">Fullscreen overlay</span>
-      </label>
-      <label class="radio">
         <input type="radio" name="break-mode" value="compact">
         <span data-i18n="settings.break_mode.compact">Compact window</span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="break-mode" value="fullscreen">
+        <span data-i18n="settings.break_mode.fullscreen">Fullscreen overlay</span>
       </label>
     </div>
 
@@ -179,6 +179,7 @@
 <div id="overlay" class="hidden">
   <canvas id="overlay-canvas"></canvas>
   <div class="overlay-ui" id="phase1-ui">
+    <div class="break-kind" id="break-kind"></div>
     <div class="overlay-timer" id="break-timer">20</div>
     <div class="overlay-hint" data-i18n="overlay.phase1">Follow the dot without turning your head</div>
   </div>
@@ -186,6 +187,7 @@
 </div>
 
 <div id="distance-mode" class="distance-mode hidden">
+  <div class="break-kind" id="break-kind-2"></div>
   <div class="distance-title" data-i18n="overlay.phase2_title">Look into the distance</div>
   <div class="distance-desc" data-i18n="overlay.phase2_desc">Find the furthest object in the room or outside the window. Relax your eyes.</div>
   <div class="overlay-timer" id="distance-timer">10</div>

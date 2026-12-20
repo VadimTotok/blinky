@@ -32,17 +32,11 @@ type App struct {
 	tracker   *stats.Tracker
 }
 
-func (a *App) startup(ctx context.Context) {
-	a.ctx = ctx
-}
+func (a *App) startup(ctx context.Context) { a.ctx = ctx }
 
-func (a *App) IsFirstLaunch() bool {
-	return config.IsFirstLaunch()
-}
+func (a *App) IsFirstLaunch() bool { return config.IsFirstLaunch() }
 
-func (a *App) GetLanguage() string {
-	return config.LoadOrDefault().Language
-}
+func (a *App) GetLanguage() string { return config.LoadOrDefault().Language }
 
 func (a *App) SetLanguage(lang string) {
 	cfg := config.LoadOrDefault()
@@ -50,9 +44,7 @@ func (a *App) SetLanguage(lang string) {
 	_ = config.Save(cfg)
 }
 
-func (a *App) IsAutostartEnabled() bool {
-	return a.autostart.IsEnabled()
-}
+func (a *App) IsAutostartEnabled() bool { return a.autostart.IsEnabled() }
 
 func (a *App) SetAutostart(enabled bool) error {
 	var err error
@@ -69,18 +61,9 @@ func (a *App) SetAutostart(enabled bool) error {
 	return err
 }
 
-func (a *App) GetBreakMode() string {
-	return config.LoadOrDefault().BreakMode
-}
-
-func (a *App) SetBreakMode(mode string) {
-	cfg := config.LoadOrDefault()
-	cfg.BreakMode = mode
-	_ = config.Save(cfg)
-}
-
 func (a *App) GetRemaining() int64 { return int64(a.engine.Remaining()) }
 func (a *App) GetState() string    { return a.engine.State().String() }
+func (a *App) IsLongBreak() bool   { return a.engine.IsLongBreak() }
 
 func (a *App) Pause(minutes int) { _ = a.engine.Pause(time.Duration(minutes) * time.Minute) }
 func (a *App) Resume()           { _ = a.engine.Resume() }
@@ -91,13 +74,10 @@ func (a *App) StartBreak() {
 	_ = a.engine.ForceBreak(cfg.Timer.ShortBreakDuration)
 }
 
-func (a *App) SkipWorkPhase() { _ = a.engine.ForcePreBreak() }
-func (a *App) SkipBreak()     { _ = a.engine.SkipBreak() }
-func (a *App) Snooze(minutes int) {
-	_ = a.engine.Snooze(time.Duration(minutes) * time.Minute)
-}
-
-func (a *App) Quit() { runtime.Quit(a.ctx) }
+func (a *App) SkipWorkPhase()     { _ = a.engine.ForcePreBreak() }
+func (a *App) SkipBreak()         { _ = a.engine.SkipBreak() }
+func (a *App) Snooze(minutes int) { _ = a.engine.Snooze(time.Duration(minutes) * time.Minute) }
+func (a *App) Quit()              { runtime.Quit(a.ctx) }
 
 func (a *App) ResizeWindow(width, height int) {
 	if a.ctx != nil {
@@ -175,6 +155,24 @@ func main() {
 	}()
 
 	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				switch eng.State() {
+				case core.StateWorking:
+					tracker.TickWork()
+				case core.StateBreak:
+					tracker.TickBreak()
+				}
+			}
+		}
+	}()
+
+	go func() {
 		ticker := time.NewTicker(200 * time.Millisecond)
 		defer ticker.Stop()
 		wasPreBreak := false
@@ -192,13 +190,6 @@ func main() {
 				isPreBreak := state == core.StatePreBreak
 				isBreak := state == core.StateBreak
 
-				switch state {
-				case core.StateWorking:
-					tracker.TickWork()
-				case core.StateBreak:
-					tracker.TickBreak()
-				}
-
 				if isPreBreak && !wasPreBreak {
 					runtime.SendNotification(app.ctx, runtime.NotificationOptions{
 						Title: "Blinky",
@@ -208,13 +199,13 @@ func main() {
 
 				if isBreak && !wasBreak {
 					mode := config.LoadOrDefault().BreakMode
-					runtime.WindowShow(app.ctx)
-					runtime.WindowUnminimise(app.ctx)
-					runtime.WindowSetAlwaysOnTop(app.ctx, true)
-
-					if mode == "compact" {
+					switch mode {
+					case "compact":
+						runtime.WindowShow(app.ctx)
 						runtime.WindowSetSize(app.ctx, 420, 420)
-					} else {
+					case "fullscreen":
+						runtime.WindowShow(app.ctx)
+						runtime.WindowSetAlwaysOnTop(app.ctx, true)
 						go func() {
 							time.Sleep(150 * time.Millisecond)
 							if err := wm.ForceFocusAndFullscreen("Blinky", "blinky"); err != nil {
@@ -225,12 +216,13 @@ func main() {
 					}
 				} else if !isBreak && wasBreak {
 					mode := config.LoadOrDefault().BreakMode
-					if mode == "compact" {
+					switch mode {
+					case "compact":
 						runtime.WindowSetSize(app.ctx, 320, 240)
-					} else {
+					case "fullscreen":
 						runtime.WindowUnfullscreen(app.ctx)
+						runtime.WindowSetAlwaysOnTop(app.ctx, false)
 					}
-					runtime.WindowSetAlwaysOnTop(app.ctx, false)
 				}
 
 				wasPreBreak = isPreBreak

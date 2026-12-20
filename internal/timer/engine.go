@@ -26,7 +26,9 @@ type engine struct {
 	paused      bool
 
 	shortBreakCounter int
-	events            chan core.BreakEvent
+	isLongBreak       bool
+
+	events chan core.BreakEvent
 }
 
 func NewEngine(cfg core.Config, det core.ActivityDetector) core.TimerEngine {
@@ -39,9 +41,7 @@ func NewEngine(cfg core.Config, det core.ActivityDetector) core.TimerEngine {
 	}
 }
 
-func (e *engine) Events() <-chan core.BreakEvent {
-	return e.events
-}
+func (e *engine) Events() <-chan core.BreakEvent { return e.events }
 
 func (e *engine) emitEvent(kind string, d time.Duration) {
 	select {
@@ -75,15 +75,27 @@ func (e *engine) tick() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
+	idle, idleErr := e.detector.IsUserIdle(e.cfg.AFKThreshold)
+	afk := idleErr == nil && idle
+
+	// Пауза: либо по таймеру, либо бессрочная (AFK или ручная Pause(0)).
 	if e.paused {
-		if !e.pausedUntil.IsZero() && time.Now().After(e.pausedUntil) {
+		if !e.pausedUntil.IsZero() {
+			if time.Now().After(e.pausedUntil) {
+				e.resumeLocked()
+			}
+			return
+		}
+		// Бессрочная пауза: авто-возврат когда пользователь вернулся.
+		if !afk {
 			e.resumeLocked()
 		}
 		return
 	}
 
-	idle, err := e.detector.IsUserIdle(e.cfg.AFKThreshold)
-	if err == nil && idle && e.state != core.StatePaused {
+	// AFK во время работы: сбрасываем таймер на полный интервал и уходим в паузу.
+	if afk && e.state == core.StateWorking {
+		e.remaining = e.cfg.WorkDuration
 		e.enterPausedLocked(0)
 		return
 	}
@@ -112,6 +124,7 @@ func (e *engine) onTimerFired() {
 func (e *engine) enterWorkingLocked() {
 	e.state = core.StateWorking
 	e.remaining = e.cfg.WorkDuration
+	e.isLongBreak = false
 	e.paused = false
 	e.pausedUntil = time.Time{}
 	e.resetTimerLocked(e.remaining)
@@ -128,6 +141,7 @@ func (e *engine) enterPreBreakLocked() {
 func (e *engine) enterBreakLocked(d time.Duration) {
 	e.state = core.StateBreak
 	e.remaining = d
+	e.isLongBreak = d >= e.cfg.LongBreakDuration && e.cfg.LongBreakDuration > 0
 	e.resetTimerLocked(e.remaining)
 	e.notifyLocked()
 }
@@ -252,6 +266,12 @@ func (e *engine) State() core.State {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	return e.state
+}
+
+func (e *engine) IsLongBreak() bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.isLongBreak
 }
 
 func (e *engine) Remaining() time.Duration {

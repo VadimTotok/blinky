@@ -21,7 +21,7 @@ func defaults() File {
 	return File{
 		Language:  "en",
 		Autostart: true,
-		BreakMode: "fullscreen",
+		BreakMode: "compact",
 		Timer: core.Config{
 			WorkDuration:       20 * time.Minute,
 			ShortBreakDuration: 20 * time.Second,

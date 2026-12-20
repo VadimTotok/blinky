@@ -29,7 +29,7 @@ func (s State) String() string {
 }
 
 type BreakEvent struct {
-	Kind     string // "complete", "skip", "snooze"
+	Kind     string
 	Duration time.Duration
 }
 
@@ -43,6 +43,7 @@ type TimerEngine interface {
 	ForceBreak(d time.Duration) error
 	ForcePreBreak() error
 	State() State
+	IsLongBreak() bool
 	Remaining() time.Duration
 	Subscribe(ch chan<- State) (unsubscribe func())
 	Events() <-chan BreakEvent
