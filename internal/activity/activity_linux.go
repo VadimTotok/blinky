@@ -113,7 +113,7 @@ func (k *kdeScreenSaver) name() string { return "kde-screensaver" }
 type logindDetector struct{ obj dbus.BusObject }
 
 func newLogind() idleSource {
-	conn, err := dbus.SessionBus()
+	conn, err := dbus.SystemBus()
 	if err != nil {
 		return nil
 	}
