@@ -85,7 +85,7 @@ func LoadOrDefault() File {
 	if f.Timer.PreBreakDuration <= 0 {
 		f.Timer.PreBreakDuration = def.Timer.PreBreakDuration
 	}
-	if f.Timer.AFKThreshold <= 0 {
+	if f.Timer.AFKThreshold < 0 {
 		f.Timer.AFKThreshold = def.Timer.AFKThreshold
 	}
 	return f

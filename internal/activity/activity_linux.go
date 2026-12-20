@@ -12,6 +12,7 @@ import "C"
 import (
 	"errors"
 	"log"
+	"os"
 	"sync"
 	"time"
 	"unsafe"
@@ -34,6 +35,7 @@ func New() core.ActivityDetector {
 	for _, ctor := range []func() idleSource{
 		newGnomeMutter,
 		newKdeScreenSaver,
+		newLogind,
 		newX11ScreenSaver,
 		newX11Pointer,
 	} {
@@ -47,13 +49,15 @@ func New() core.ActivityDetector {
 }
 
 func (c *compositeDetector) IsUserIdle(t time.Duration) (bool, error) {
+	if t <= 0 {
+		return false, nil
+	}
 	return c.src.idle(t)
 }
 
 func (c *compositeDetector) IsInCall() (bool, error) { return false, nil }
 
-// GNOME Mutter
-
+// GNOME
 type gnomeMutter struct{ obj dbus.BusObject }
 
 func newGnomeMutter() idleSource {
@@ -79,8 +83,7 @@ func (g *gnomeMutter) idle(t time.Duration) (bool, error) {
 
 func (g *gnomeMutter) name() string { return "gnome-mutter" }
 
-// KDE screensaver
-
+// KDE
 type kdeScreenSaver struct{ obj dbus.BusObject }
 
 func newKdeScreenSaver() idleSource {
@@ -106,8 +109,49 @@ func (k *kdeScreenSaver) idle(t time.Duration) (bool, error) {
 
 func (k *kdeScreenSaver) name() string { return "kde-screensaver" }
 
-// X11 XScreenSaver
+// logind
+type logindDetector struct{ obj dbus.BusObject }
 
+func newLogind() idleSource {
+	conn, err := dbus.SessionBus()
+	if err != nil {
+		return nil
+	}
+	for _, path := range []string{
+		"/org/freedesktop/login1/session/self",
+		"/org/freedesktop/login1/session/auto",
+	} {
+		obj := conn.Object("org.freedesktop.login1", dbus.ObjectPath(path))
+		var idle bool
+		if err := obj.Call("org.freedesktop.DBus.Properties.Get", 0,
+			"org.freedesktop.login1.Session", "IdleHint").Store(&idle); err == nil {
+			return &logindDetector{obj: obj}
+		}
+	}
+	return nil
+}
+
+func (l *logindDetector) idle(t time.Duration) (bool, error) {
+	var idle bool
+	if err := l.obj.Call("org.freedesktop.DBus.Properties.Get", 0,
+		"org.freedesktop.login1.Session", "IdleHint").Store(&idle); err != nil {
+		return false, err
+	}
+	if !idle {
+		return false, nil
+	}
+	var since uint64
+	if err := l.obj.Call("org.freedesktop.DBus.Properties.Get", 0,
+		"org.freedesktop.login1.Session", "IdleSinceHint").Store(&since); err != nil || since == 0 {
+		return true, nil
+	}
+	idleSince := time.Unix(0, int64(since)*1000)
+	return time.Since(idleSince) >= t, nil
+}
+
+func (l *logindDetector) name() string { return "logind" }
+
+// X11 ScreenSaver
 type x11ScreenSaver struct{ display *C.Display }
 
 func newX11ScreenSaver() idleSource {
@@ -140,8 +184,7 @@ func (x *x11ScreenSaver) idle(t time.Duration) (bool, error) {
 
 func (x *x11ScreenSaver) name() string { return "x11-screensaver" }
 
-// X11 pointer tracker (works under XWayland)
-
+// X11 pointer
 type x11Pointer struct {
 	display  *C.Display
 	mu       sync.Mutex
@@ -151,6 +194,9 @@ type x11Pointer struct {
 }
 
 func newX11Pointer() idleSource {
+	if os.Getenv("WAYLAND_DISPLAY") != "" {
+		return nil
+	}
 	d := C.XOpenDisplay(nil)
 	if d == nil {
 		return nil
@@ -183,7 +229,6 @@ func (x *x11Pointer) idle(t time.Duration) (bool, error) {
 func (x *x11Pointer) name() string { return "x11-pointer" }
 
 // noop
-
 type noopSource struct{}
 
 func (n *noopSource) idle(time.Duration) (bool, error) { return false, nil }
