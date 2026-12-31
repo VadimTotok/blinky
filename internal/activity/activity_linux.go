@@ -33,6 +33,7 @@ type compositeDetector struct {
 
 func New() core.ActivityDetector {
 	for _, ctor := range []func() idleSource{
+		newLibWayland,
 		newGnomeMutter,
 		newKdeScreenSaver,
 		newLogind,

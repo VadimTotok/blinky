@@ -3,6 +3,7 @@ module blinky
 go 1.26.3
 
 require (
+	github.com/VadimTotok/wayland-idle-go v0.1.0
 	github.com/emersion/go-autostart v0.0.0-20250403115856-34830d6457d2
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/wailsapp/wails/v2 v2.17.2
